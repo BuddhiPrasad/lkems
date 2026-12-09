@@ -158,7 +158,7 @@ export function AdminRequestsPage() {
 }
 
 // ---------------------------------------------------------------- Tournament list
-export function TournamentsList({ title = 'Tournaments', filter, manageBase, canCreate, canScore }: {
+export function TournamentsList({ title = 'Tournaments', filter, manageBase, canCreate, canScore, canEnter }: {
   title?: string
   filter?: (q: any) => any
   /** If set, rows link to `${manageBase}/:id/edit`. */
@@ -166,6 +166,8 @@ export function TournamentsList({ title = 'Tournaments', filter, manageBase, can
   canCreate?: boolean
   /** Show the Mat control link (organisers and admins). */
   canScore?: boolean | ((t: Row) => boolean)
+  /** Show the Enter students link (dojos, coaches, associations). */
+  canEnter?: boolean | ((t: Row) => boolean)
 }) {
   const navigate = useNavigate()
   const { data, isLoading } = useQuery({
@@ -216,10 +218,16 @@ export function TournamentsList({ title = 'Tournaments', filter, manageBase, can
                 </div>
                 <p className="mt-3 text-sm text-gray-600">{fmtDate(t.starts_at)} – {fmtDate(t.ends_at)} · {t.location ?? 'Location TBC'}</p>
                 <p className="mt-1 flex-1 text-sm text-gray-500">{t.events?.[0]?.count ?? 0} events</p>
-                <div className="mt-4 flex gap-2 border-t border-gray-100 pt-3">
+                <div className="mt-4 flex flex-wrap gap-2 border-t border-gray-100 pt-3">
                   <Link to={`/tournaments/${t.id}/draws`}><Button variant="secondary">View draws</Button></Link>
                   {manageBase && <Link to={`${manageBase}/${t.id}/edit`}><Button variant="ghost">Manage</Button></Link>}
-                  {(typeof canScore === 'function' ? canScore(t) : canScore) && t.status === 'approved' && <Link to={`/tournaments/${t.id}/mats`}><Button variant="ghost">Mat control</Button></Link>}
+                  {(typeof canEnter === 'function' ? canEnter(t) : canEnter) && t.status === 'approved' && <Link to={`/tournaments/${t.id}/entries`}><Button variant="ghost">Enter students</Button></Link>}
+                  {(typeof canScore === 'function' ? canScore(t) : canScore) && t.status === 'approved' && (
+                    <>
+                      <Link to={`/tournaments/${t.id}/draw-setup`}><Button variant="ghost">Make draws</Button></Link>
+                      <Link to={`/tournaments/${t.id}/mats`}><Button variant="ghost">Mat control</Button></Link>
+                    </>
+                  )}
                 </div>
               </Card>
             )
