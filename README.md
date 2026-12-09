@@ -19,6 +19,16 @@ npm run dev               # http://localhost:5173
 
 `.env` is git-ignored. Never put the service-role key in it: anything prefixed `VITE_` ships to the browser.
 
+## Deploying to Vercel
+
+`vercel.json` sets the Vite build and sends every route to `index.html`, so links like `/admin/tournaments` work on refresh.
+
+1. In Vercel → Project → Settings → Environment Variables, add for Production (and Preview if you use it):
+   - `VITE_SUPABASE_URL` = `https://bcqapvfontlfbxqanzxs.supabase.co`
+   - `VITE_SUPABASE_ANON_KEY` = your anon key
+2. Redeploy. Vite reads these at build time, so changing them needs a new deploy.
+3. In Supabase, point auth at the Vercel URL: Site URL = `https://<your-app>.vercel.app`, add `https://<your-app>.vercel.app/set-password` to Redirect URLs, and `supabase secrets set SITE_URL=https://<your-app>.vercel.app`.
+
 ## Setting up Supabase (one time)
 
 1. **Apply the database migrations** in `supabase/migrations/` in order. Either:
