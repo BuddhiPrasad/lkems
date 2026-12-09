@@ -1,0 +1,82 @@
+import { Route, Routes } from 'react-router-dom'
+import { HomeRedirect, RequireRole } from './auth/guards'
+import { AppShell } from './layouts/AppShell'
+import {
+  AdminDashboard, AssociationDetailPage, AssociationsPage, EventOrganizersPage, RefereesPage, StaffPage, SubscriptionPlansPage,
+} from './pages/admin/AdminPages'
+import { TournamentWizard } from './pages/admin/TournamentWizard'
+import * as R from './pages/RolePages'
+import { BlockedPage, DownloadAppPage, ForgotPasswordPage, LoginPage, NotFoundPage, SetPasswordPage } from './pages/shared/AuthPages'
+import { ProfilePage } from './pages/shared/ProfilePage'
+import { AdminRequestsPage, TournamentsList } from './pages/shared/tournaments'
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/set-password" element={<SetPasswordPage />} />
+      <Route path="/blocked" element={<BlockedPage />} />
+      <Route path="/download-app" element={<RequireRole roles={['student', 'parent']}><DownloadAppPage /></RequireRole>} />
+      <Route path="/" element={<HomeRedirect />} />
+
+      <Route element={<RequireRole><AppShell /></RequireRole>}>
+        <Route path="/profile" element={<ProfilePage />} />
+      </Route>
+
+      <Route element={<RequireRole roles={['super_admin', 'admin_staff']}><AppShell /></RequireRole>}>
+        <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/admin/tournaments" element={<AdminTournaments />} />
+        <Route path="/admin/tournaments/:id/edit" element={<TournamentWizard />} />
+        <Route path="/admin/associations" element={<AssociationsPage />} />
+        <Route path="/admin/associations/:id" element={<AssociationDetailPage />} />
+        <Route path="/admin/event-organizers" element={<EventOrganizersPage />} />
+        <Route path="/admin/referees" element={<RefereesPage />} />
+      </Route>
+      <Route element={<RequireRole roles={['super_admin']}><AppShell /></RequireRole>}>
+        <Route path="/admin/requests" element={<AdminRequestsPage />} />
+        <Route path="/admin/staff" element={<StaffPage />} />
+        <Route path="/admin/subscription-plans" element={<SubscriptionPlansPage />} />
+      </Route>
+
+      <Route element={<RequireRole roles={['association']}><AppShell /></RequireRole>}>
+        <Route path="/association" element={<R.AssociationDashboard />} />
+        <Route path="/association/dojos" element={<R.AssociationDojos />} />
+        <Route path="/association/coaches" element={<R.AssociationCoaches />} />
+        <Route path="/association/students" element={<R.AssociationStudents />} />
+        <Route path="/association/requests" element={<R.AssociationRequests />} />
+        <Route path="/association/tournaments" element={<R.AssociationTournaments />} />
+      </Route>
+
+      <Route element={<RequireRole roles={['dojo']}><AppShell /></RequireRole>}>
+        <Route path="/dojo" element={<R.DojoDashboard />} />
+        <Route path="/dojo/students" element={<R.DojoStudents />} />
+        <Route path="/dojo/coaches" element={<R.DojoCoaches />} />
+        <Route path="/dojo/tournaments" element={<R.DojoTournaments />} />
+      </Route>
+
+      <Route element={<RequireRole roles={['coach']}><AppShell /></RequireRole>}>
+        <Route path="/coach" element={<R.CoachDashboard />} />
+        <Route path="/coach/students" element={<R.CoachStudents />} />
+        <Route path="/coach/dojos" element={<R.CoachDojos />} />
+        <Route path="/coach/tournaments" element={<R.CoachTournaments />} />
+      </Route>
+
+      <Route element={<RequireRole roles={['event_organizer', 'event_organizer_staff']}><AppShell /></RequireRole>}>
+        <Route path="/organizer" element={<R.OrganizerDashboard />} />
+        <Route path="/organizer/requests" element={<R.OrganizerRequests />} />
+        <Route path="/organizer/tournaments" element={<R.OrganizerTournaments />} />
+      </Route>
+
+      <Route element={<RequireRole roles={['referee']}><AppShell /></RequireRole>}>
+        <Route path="/referee" element={<R.RefereeDashboard />} />
+      </Route>
+
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  )
+}
+
+function AdminTournaments() {
+  return <TournamentsList manageBase="/admin/tournaments" canCreate />
+}

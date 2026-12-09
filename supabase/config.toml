@@ -1,0 +1,14 @@
+# Supabase CLI config. Link with: supabase link --project-ref bcqapvfontlfbxqanzxs
+project_id = "lkems"
+
+[auth]
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/set-password"]
+# Accounts are created by admins (invite-user function). No public sign-up.
+enable_signup = false
+
+[auth.email]
+enable_signup = false
+
+[functions.invite-user]
+verify_jwt = true
