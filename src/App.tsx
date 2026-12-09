@@ -7,6 +7,7 @@ import {
 import { TournamentWizard } from './pages/admin/TournamentWizard'
 import * as R from './pages/RolePages'
 import { BlockedPage, DownloadAppPage, ForgotPasswordPage, LoginPage, NotFoundPage, SetPasswordPage } from './pages/shared/AuthPages'
+import { DrawsPage } from './pages/draws/DrawsPage'
 import { ProfilePage } from './pages/shared/ProfilePage'
 import { AdminRequestsPage, TournamentsList } from './pages/shared/tournaments'
 
@@ -19,6 +20,7 @@ export default function App() {
       <Route path="/blocked" element={<BlockedPage />} />
       <Route path="/download-app" element={<RequireRole roles={['student', 'parent']}><DownloadAppPage /></RequireRole>} />
       <Route path="/" element={<HomeRedirect />} />
+      <Route path="/tournaments/:id/draws" element={<DrawsPage />} />
 
       <Route element={<RequireRole><AppShell /></RequireRole>}>
         <Route path="/profile" element={<ProfilePage />} />

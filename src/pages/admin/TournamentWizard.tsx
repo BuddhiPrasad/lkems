@@ -38,7 +38,12 @@ export function TournamentWizard() {
       <PageHeader
         title={t.name}
         subtitle={`Tournament ${t.code}`}
-        actions={<Link to="/admin/tournaments"><Button variant="secondary">Back to tournaments</Button></Link>}
+        actions={
+          <>
+            <Link to={`/tournaments/${t.id}/draws`}><Button variant="secondary">View draws</Button></Link>
+            <Link to="/admin/tournaments"><Button variant="secondary">Back to tournaments</Button></Link>
+          </>
+        }
       />
       <ol className="mb-6 flex flex-wrap gap-2">
         {STEPS.map((s, i) => (
