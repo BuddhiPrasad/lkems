@@ -158,12 +158,14 @@ export function AdminRequestsPage() {
 }
 
 // ---------------------------------------------------------------- Tournament list
-export function TournamentsList({ title = 'Tournaments', filter, manageBase, canCreate }: {
+export function TournamentsList({ title = 'Tournaments', filter, manageBase, canCreate, canScore }: {
   title?: string
   filter?: (q: any) => any
   /** If set, rows link to `${manageBase}/:id/edit`. */
   manageBase?: string
   canCreate?: boolean
+  /** Show the Mat control link (organisers and admins). */
+  canScore?: boolean | ((t: Row) => boolean)
 }) {
   const navigate = useNavigate()
   const { data, isLoading } = useQuery({
@@ -194,13 +196,13 @@ export function TournamentsList({ title = 'Tournaments', filter, manageBase, can
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {data.map((t) => {
-            const body = (
-              <Card className="h-full transition hover:border-brand-200 hover:shadow-md">
+            return (
+              <Card key={t.id} className="flex h-full flex-col">
                 <div className="flex items-start gap-3">
                   {t.logo ? (
                     <img src={t.logo} alt="" className="h-12 w-12 rounded-lg object-cover" />
                   ) : (
-                    <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-brand-50 font-semibold text-brand-600">{t.name.slice(0, 2).toUpperCase()}</div>
+                    <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-brand-50 font-semibold text-brand-600">{t.name.replace('[TEST] ', '').slice(0, 2).toUpperCase()}</div>
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{t.name}</p>
@@ -213,13 +215,13 @@ export function TournamentsList({ title = 'Tournaments', filter, manageBase, can
                   {t.is_published && <Badge tone="green">Published</Badge>}
                 </div>
                 <p className="mt-3 text-sm text-gray-600">{fmtDate(t.starts_at)} – {fmtDate(t.ends_at)} · {t.location ?? 'Location TBC'}</p>
-                <p className="mt-1 text-sm text-gray-500">{t.events?.[0]?.count ?? 0} events</p>
+                <p className="mt-1 flex-1 text-sm text-gray-500">{t.events?.[0]?.count ?? 0} events</p>
+                <div className="mt-4 flex gap-2 border-t border-gray-100 pt-3">
+                  <Link to={`/tournaments/${t.id}/draws`}><Button variant="secondary">View draws</Button></Link>
+                  {manageBase && <Link to={`${manageBase}/${t.id}/edit`}><Button variant="ghost">Manage</Button></Link>}
+                  {(typeof canScore === 'function' ? canScore(t) : canScore) && t.status === 'approved' && <Link to={`/tournaments/${t.id}/mats`}><Button variant="ghost">Mat control</Button></Link>}
+                </div>
               </Card>
-            )
-            return manageBase ? (
-              <Link key={t.id} to={`${manageBase}/${t.id}/edit`}>{body}</Link>
-            ) : (
-              <div key={t.id}>{body}</div>
             )
           })}
         </div>

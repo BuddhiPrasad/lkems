@@ -160,6 +160,10 @@ insert into match_scores (match_id, entry_id, strike_type_id, marks) values ('b0
 select pg_temp.check(check_points_lead('b0b0b0b0-0000-0000-0000-000000000001') = 'e1e1e1e1-0000-0000-0000-000000000001', '8 point lead wins');
 select pg_temp.check((select player1_entry_id from matches where id='b0b0b0b0-0000-0000-0000-000000000002') = 'e1e1e1e1-0000-0000-0000-000000000001', 'winner advanced to final slot 1');
 
+-- Starting a match moves its event to ongoing
+update matches set status = 'ongoing' where id = 'b0b0b0b0-0000-0000-0000-000000000002';
+select pg_temp.check((select status from events where id = '99999999-0000-0000-0000-000000000001') = 'ongoing', 'starting a match marks the event ongoing');
+
 -- Kata total
 insert into events (id, tournament_id, kind, name) values ('99999999-0000-0000-0000-000000000002', :'tid', 'kata', 'U12 Kata');
 insert into event_entries (id, event_id, tournament_id, student_id, dojo_id) values

@@ -1,6 +1,7 @@
 // Pages for association, dojo/school, coach, event organizer and referee accounts.
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthProvider'
 import { useMyOrg } from '@/auth/useMyOrg'
 import { CrudTable } from '@/components/CrudTable'
@@ -60,7 +61,7 @@ export const AssociationStudents = () => <WithOrg pick="association">{(a) => <St
 export const AssociationRequests = () => <WithOrg pick="association">{(a) => <MyRequestsTable associationId={a.id} />}</WithOrg>
 export const AssociationTournaments = () => (
   <WithOrg pick="association">
-    {(a) => <TournamentsList filter={(q) => q.or(`association_id.eq.${a.id},and(status.eq.approved,is_published.eq.true)`)} />}
+    {(a) => <TournamentsList filter={(q) => q.or(`association_id.eq.${a.id},and(status.eq.approved,is_published.eq.true)`)} canScore={(t) => t.association_id === a.id} />}
   </WithOrg>
 )
 
@@ -143,16 +144,49 @@ export const OrganizerDashboard = () => (
 )
 export const OrganizerRequests = () => <WithOrg pick="organizer">{(o) => <MyRequestsTable eventOrganizerId={o.id} />}</WithOrg>
 export const OrganizerTournaments = () => (
-  <WithOrg pick="organizer">{(o) => <TournamentsList filter={(q) => q.eq('event_organizer_id', o.id)} />}</WithOrg>
+  <WithOrg pick="organizer">{(o) => <TournamentsList filter={(q) => q.eq('event_organizer_id', o.id)} canScore />}</WithOrg>
 )
 
 // ---------------------------------------------------------------- Referee
 export function RefereeDashboard() {
   const { profile } = useAuth()
+  const { data, isLoading } = useQuery({
+    queryKey: ['referee-mats', profile?.id],
+    enabled: !!profile,
+    queryFn: async () => {
+      const { data: me } = await supabase.from('referees').select('id').eq('user_id', profile!.id).eq('is_deleted', false).maybeSingle()
+      if (!me) return null
+      const [{ data: crew }, { data: led }] = await Promise.all([
+        supabase.from('mat_referees').select('mat_id').eq('referee_id', me.id),
+        supabase.from('mats').select('id').or(`manager_referee_id.eq.${me.id},third_umpire_referee_id.eq.${me.id}`),
+      ])
+      const ids = [...new Set([...(crew ?? []).map((r) => r.mat_id), ...(led ?? []).map((r) => r.id)])]
+      if (!ids.length) return []
+      const { data: mats } = await supabase.from('mats').select('id, name, tournament:tournaments(id, name, starts_at, is_deleted)').in('id', ids)
+      return (mats ?? []) as Row[]
+    },
+  })
   return (
     <div>
-      <PageHeader title={`Welcome, ${profile?.first_name ?? 'referee'}`} subtitle="Referee" />
-      <EmptyState title="Mat scoring is coming next">Your assigned mats and live scoring will appear here.</EmptyState>
+      <PageHeader title={`Welcome, ${profile?.first_name ?? 'referee'}`} subtitle="Your mats" />
+      {isLoading ? <Spinner /> : data == null ? (
+        <EmptyState title="Your login is not linked to a referee yet">Ask the LKEMS administrator to link it from the Referee Council.</EmptyState>
+      ) : data.length === 0 ? (
+        <EmptyState title="You are not on any mat yet" />
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {data.filter((m) => !m.tournament?.is_deleted).map((m) => (
+            <div key={m.id} className="rounded-xl border border-gray-200 bg-white p-4">
+              <p className="font-semibold">{m.name}</p>
+              <p className="text-sm text-gray-500">{m.tournament?.name}</p>
+              <div className="mt-3 flex gap-2">
+                <Link to={`/tournaments/${m.tournament?.id}/mats`} className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600">Mat control</Link>
+                <a href={`/scoreboard/mat/${m.id}`} target="_blank" rel="noreferrer" className="rounded-lg px-4 py-2 text-sm font-medium text-brand-600 hover:bg-brand-50">Scoreboard ↗</a>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
