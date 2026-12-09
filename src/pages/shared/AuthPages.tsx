@@ -76,7 +76,7 @@ export function ForgotPasswordPage() {
 
 /** Landing page for invite and password-reset links. */
 export function SetPasswordPage() {
-  const { session } = useAuth()
+  const { session, loading } = useAuth()
   const navigate = useNavigate()
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -91,7 +91,9 @@ export function SetPasswordPage() {
   }
   return (
     <AuthLayout title="Set your password">
-      {!session ? (
+      {loading ? (
+        <p className="text-sm text-gray-600">Checking your link…</p>
+      ) : !session ? (
         <p className="text-sm text-gray-600">Open this page from the link in your email. The link may have expired; ask for a new one from the sign-in page.</p>
       ) : (
         <form onSubmit={submit} className="space-y-4">

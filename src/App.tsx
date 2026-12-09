@@ -1,5 +1,7 @@
-import { Route, Routes } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { HomeRedirect, RequireRole } from './auth/guards'
+import { authLinkType } from './lib/supabase'
 import { AppShell } from './layouts/AppShell'
 import {
   AdminDashboard, AssociationDetailPage, AssociationsPage, EventOrganizersPage, RefereesPage, StaffPage, SubscriptionPlansPage,
@@ -15,7 +17,21 @@ import { MatchScoreboardPage, MatScoreboardPage } from './pages/scoring/Scoreboa
 import { ProfilePage } from './pages/shared/ProfilePage'
 import { AdminRequestsPage, TournamentsList } from './pages/shared/tournaments'
 
+/** Send invite / password-reset link visitors to the set-password page wherever they landed. */
+function useAuthLinkRedirect() {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  useEffect(() => {
+    if ((authLinkType === 'invite' || authLinkType === 'recovery') && pathname !== '/set-password') {
+      navigate('/set-password', { replace: true })
+    }
+    // only on first load
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+}
+
 export default function App() {
+  useAuthLinkRedirect()
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
