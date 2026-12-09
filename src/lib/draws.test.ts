@@ -6,7 +6,8 @@ const match = (p: Partial<Match>): Match => ({
   id: `m${++n}`, draw_id: 'd1', round_id: 'r1', event_id: 'e1', match_index: 1, parent_match_id: null,
   player1_entry_id: null, player2_entry_id: null, winner_entry_id: null, senshu_entry_id: null,
   p1_score: 0, p2_score: 0, p1_fouls: [], p2_fouls: [], team1_points: 0, team2_points: 0, is_bye: false,
-  decided_by: null, status: 'pending', feed_to_match_id: null, loser_to_match_id: null, ...p,
+  decided_by: null, status: 'pending', feed_to_match_id: null, loser_to_match_id: null,
+  clock_duration_ms: null, clock_remaining_ms: null, clock_started_at: null, started_at: null, ...p,
 })
 const draw = (p: Partial<Draw>): Draw => ({ id: 'd1', event_id: 'e1', draw_type: 'single_elimination', role: 'main', parent_draw_id: null, no_rounds: 2, byes: 0, ...p })
 const round = (id: string, draw_id: string, round_number: number, name = `R${round_number}`): Round => ({ id, draw_id, round_number, name, short_name: null })

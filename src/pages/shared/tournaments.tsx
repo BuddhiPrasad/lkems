@@ -158,12 +158,14 @@ export function AdminRequestsPage() {
 }
 
 // ---------------------------------------------------------------- Tournament list
-export function TournamentsList({ title = 'Tournaments', filter, manageBase, canCreate }: {
+export function TournamentsList({ title = 'Tournaments', filter, manageBase, canCreate, canScore }: {
   title?: string
   filter?: (q: any) => any
   /** If set, rows link to `${manageBase}/:id/edit`. */
   manageBase?: string
   canCreate?: boolean
+  /** Show the Mat control link (organisers and admins). */
+  canScore?: boolean | ((t: Row) => boolean)
 }) {
   const navigate = useNavigate()
   const { data, isLoading } = useQuery({
@@ -217,6 +219,7 @@ export function TournamentsList({ title = 'Tournaments', filter, manageBase, can
                 <div className="mt-4 flex gap-2 border-t border-gray-100 pt-3">
                   <Link to={`/tournaments/${t.id}/draws`}><Button variant="secondary">View draws</Button></Link>
                   {manageBase && <Link to={`${manageBase}/${t.id}/edit`}><Button variant="ghost">Manage</Button></Link>}
+                  {(typeof canScore === 'function' ? canScore(t) : canScore) && t.status === 'approved' && <Link to={`/tournaments/${t.id}/mats`}><Button variant="ghost">Mat control</Button></Link>}
                 </div>
               </Card>
             )

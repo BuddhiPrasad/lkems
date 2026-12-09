@@ -8,6 +8,10 @@ import { TournamentWizard } from './pages/admin/TournamentWizard'
 import * as R from './pages/RolePages'
 import { BlockedPage, DownloadAppPage, ForgotPasswordPage, LoginPage, NotFoundPage, SetPasswordPage } from './pages/shared/AuthPages'
 import { DrawsPage } from './pages/draws/DrawsPage'
+import { KataJudgingPage } from './pages/scoring/KataJudging'
+import { KumiteScoringPage } from './pages/scoring/KumiteScoring'
+import { MatControlPage } from './pages/scoring/MatControl'
+import { MatchScoreboardPage, MatScoreboardPage } from './pages/scoring/Scoreboard'
 import { ProfilePage } from './pages/shared/ProfilePage'
 import { AdminRequestsPage, TournamentsList } from './pages/shared/tournaments'
 
@@ -21,9 +25,14 @@ export default function App() {
       <Route path="/download-app" element={<RequireRole roles={['student', 'parent']}><DownloadAppPage /></RequireRole>} />
       <Route path="/" element={<HomeRedirect />} />
       <Route path="/tournaments/:id/draws" element={<DrawsPage />} />
+      <Route path="/scoreboard/:matchId" element={<MatchScoreboardPage />} />
+      <Route path="/scoreboard/mat/:matId" element={<MatScoreboardPage />} />
 
       <Route element={<RequireRole><AppShell /></RequireRole>}>
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/tournaments/:id/mats" element={<MatControlPage />} />
+        <Route path="/score/:matchId" element={<KumiteScoringPage />} />
+        <Route path="/score/kata/:eventId" element={<KataJudgingPage />} />
       </Route>
 
       <Route element={<RequireRole roles={['super_admin', 'admin_staff']}><AppShell /></RequireRole>}>
@@ -80,5 +89,5 @@ export default function App() {
 }
 
 function AdminTournaments() {
-  return <TournamentsList manageBase="/admin/tournaments" canCreate />
+  return <TournamentsList manageBase="/admin/tournaments" canCreate canScore />
 }

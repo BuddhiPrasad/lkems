@@ -41,6 +41,7 @@ export function TournamentWizard() {
         actions={
           <>
             <Link to={`/tournaments/${t.id}/draws`}><Button variant="secondary">View draws</Button></Link>
+            <Link to={`/tournaments/${t.id}/mats`}><Button variant="secondary">Mat control</Button></Link>
             <Link to="/admin/tournaments"><Button variant="secondary">Back to tournaments</Button></Link>
           </>
         }

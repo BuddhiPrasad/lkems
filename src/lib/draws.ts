@@ -37,6 +37,10 @@ export interface Match {
   status: 'pending' | 'ongoing' | 'completed'
   feed_to_match_id: string | null
   loser_to_match_id: string | null
+  clock_duration_ms: number | null
+  clock_remaining_ms: number | null
+  clock_started_at: string | null
+  started_at: string | null
 }
 export interface Competitor { entry_id: string; event_id: string; display_name: string; dojo_name: string }
 export interface KataPerformance {
@@ -220,4 +224,5 @@ export const DECIDED_BY_LABEL: Record<string, string> = {
   referee: 'Referee decision',
   bye: 'Bye',
   disqualification: 'Disqualification',
+  bouts: 'Bouts won',
 }
