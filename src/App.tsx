@@ -13,6 +13,8 @@ import { DrawsPage } from './pages/draws/DrawsPage'
 import { KataJudgingPage } from './pages/scoring/KataJudging'
 import { KumiteScoringPage } from './pages/scoring/KumiteScoring'
 import { MatControlPage } from './pages/scoring/MatControl'
+import { EntriesPage } from './pages/entries/EntriesPage'
+import { DrawSetupPage } from './pages/draws/DrawSetupPage'
 import { MatchScoreboardPage, MatScoreboardPage } from './pages/scoring/Scoreboard'
 import { ProfilePage } from './pages/shared/ProfilePage'
 import { AdminRequestsPage, TournamentsList } from './pages/shared/tournaments'
@@ -47,6 +49,8 @@ export default function App() {
       <Route element={<RequireRole><AppShell /></RequireRole>}>
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/tournaments/:id/mats" element={<MatControlPage />} />
+        <Route path="/tournaments/:id/entries" element={<EntriesPage />} />
+        <Route path="/tournaments/:id/draw-setup" element={<DrawSetupPage />} />
         <Route path="/score/:matchId" element={<KumiteScoringPage />} />
         <Route path="/score/kata/:eventId" element={<KataJudgingPage />} />
       </Route>
@@ -105,5 +109,5 @@ export default function App() {
 }
 
 function AdminTournaments() {
-  return <TournamentsList manageBase="/admin/tournaments" canCreate canScore />
+  return <TournamentsList manageBase="/admin/tournaments" canCreate canScore canEnter />
 }

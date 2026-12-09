@@ -61,7 +61,7 @@ export const AssociationStudents = () => <WithOrg pick="association">{(a) => <St
 export const AssociationRequests = () => <WithOrg pick="association">{(a) => <MyRequestsTable associationId={a.id} />}</WithOrg>
 export const AssociationTournaments = () => (
   <WithOrg pick="association">
-    {(a) => <TournamentsList filter={(q) => q.or(`association_id.eq.${a.id},and(status.eq.approved,is_published.eq.true)`)} canScore={(t) => t.association_id === a.id} />}
+    {(a) => <TournamentsList filter={(q) => q.or(`association_id.eq.${a.id},and(status.eq.approved,is_published.eq.true)`)} canScore={(t) => t.association_id === a.id} canEnter={(t) => t.request_type === 'all_island' || t.association_id === a.id} />}
   </WithOrg>
 )
 
@@ -89,7 +89,7 @@ function DojoDashboardInner({ d }: { d: Row }) {
 export const DojoDashboard = () => <WithOrg pick="dojo">{(d) => <DojoDashboardInner d={d} />}</WithOrg>
 export const DojoStudents = () => <WithOrg pick="dojo">{(d) => <StudentsTable dojoId={d.id} />}</WithOrg>
 export const DojoCoaches = () => <WithOrg pick="dojo">{(d) => <CoachesTable dojoId={d.id} associationId={d.association_id} />}</WithOrg>
-export const DojoTournaments = () => <TournamentsList filter={(q) => q.eq('status', 'approved').eq('is_published', true)} />
+export const DojoTournaments = () => <TournamentsList filter={(q) => q.eq('status', 'approved').eq('is_published', true)} canEnter />
 
 // ---------------------------------------------------------------- Coach
 export const CoachDashboard = () => (

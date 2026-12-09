@@ -189,5 +189,63 @@ do $$ begin
   insert into storage.objects (bucket_id, name) values ('logos', 'tournaments/' || (select id from public.tournaments limit 1) || '/x.png');
   raise exception 'FAIL: B uploaded logo to A''s tournament';
 exception when insufficient_privilege then raise notice 'ok: only tournament managers upload its logo'; end $$;
+
+-- Entries: eligibility checks, participant rows, draw lock
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+insert into events (id, tournament_id, kind, name, gender) values ('99999999-0000-0000-0000-000000000003', :'tid', 'kumite', 'Male Kumite', 'male');
+insert into events (id, tournament_id, kind, name) values ('99999999-0000-0000-0000-000000000004', :'tid', 'kumite', 'Open Kumite');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');
+do $$ begin
+  insert into public.event_entries (event_id, tournament_id, student_id, dojo_id)
+  select '99999999-0000-0000-0000-000000000003', tournament_id, 'eeeeeeee-0000-0000-0000-0000000000a2', 'dddddddd-0000-0000-0000-0000000000a1'
+    from public.events where id = '99999999-0000-0000-0000-000000000003';
+  raise exception 'FAIL: entered a student with no gender into a male event';
+exception when raise_exception then
+  if sqlerrm like 'FAIL%' then raise; end if;
+  raise notice 'ok: ineligible entry refused (%)', sqlerrm;
+end $$;
+insert into event_entries (id, event_id, tournament_id, student_id, dojo_id) values
+  ('e2e2e2e2-0000-0000-0000-000000000001', '99999999-0000-0000-0000-000000000004', :'tid', 'eeeeeeee-0000-0000-0000-0000000000a1', 'dddddddd-0000-0000-0000-0000000000a1'),
+  ('e2e2e2e2-0000-0000-0000-000000000002', '99999999-0000-0000-0000-000000000004', :'tid', 'eeeeeeee-0000-0000-0000-0000000000a2', 'dddddddd-0000-0000-0000-0000000000a1');
+select pg_temp.check((select participant_id is not null from event_entries where id = 'e2e2e2e2-0000-0000-0000-000000000002'), 'entry creates the tournament participant row');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+insert into event_entries (id, event_id, tournament_id, student_id, dojo_id) values
+  ('e2e2e2e2-0000-0000-0000-000000000003', '99999999-0000-0000-0000-000000000004', :'tid', 'eeeeeeee-0000-0000-0000-0000000000b1', 'dddddddd-0000-0000-0000-0000000000b1');
+
+-- Draw generation: only managers, byes pass through, entries lock
+\set plan '{"draws":[{"key":"main","draw_type":"single_elimination","role":"main","round_names":["Semi-Final","Final"],"short_names":["SF","F"],"matches_per_round":[2,1],"byes":1}],"matches":[{"key":"m11","draw_key":"main","round":1,"index":1,"p1":"e2e2e2e2-0000-0000-0000-000000000001","p2":null,"feed_key":"m21","feed_slot":1,"is_bye":true},{"key":"m12","draw_key":"main","round":1,"index":2,"p1":"e2e2e2e2-0000-0000-0000-000000000002","p2":"e2e2e2e2-0000-0000-0000-000000000003","feed_key":"m21","feed_slot":2,"is_bye":false},{"key":"m21","draw_key":"main","round":2,"index":1,"p1":null,"p2":null,"is_bye":false}],"kata":[]}'
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
+do $$ begin
+  perform public.save_event_draw('99999999-0000-0000-0000-000000000004', '{}'::jsonb);
+  raise exception 'FAIL: other association made a draw';
+exception when insufficient_privilege then raise notice 'ok: only tournament managers make draws'; end $$;
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select pg_temp.check(save_event_draw('99999999-0000-0000-0000-000000000004', :'plan') = 3, 'manager saves a draw plan');
+select pg_temp.check((select m.player1_entry_id from matches m join rounds r on r.id = m.round_id
+                      where m.event_id = '99999999-0000-0000-0000-000000000004' and r.round_number = 2) = 'e2e2e2e2-0000-0000-0000-000000000001', 'bye player goes straight to the final');
+select pg_temp.check((select count(*) from matches where event_id = '99999999-0000-0000-0000-000000000004' and feed_to_match_id is not null) = 2, 'feed links resolved');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000d1');
+do $$ begin
+  delete from public.event_entries where id = 'e2e2e2e2-0000-0000-0000-000000000002';
+  update public.event_entries set student_id = 'eeeeeeee-0000-0000-0000-0000000000a2' where id = 'e2e2e2e2-0000-0000-0000-000000000001';
+  raise exception 'FAIL: changed entries after the draw';
+exception when raise_exception or foreign_key_violation then
+  if sqlerrm like 'FAIL%' then raise; end if;
+  raise notice 'ok: entries lock once the draw is made';
+end $$;
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select pg_temp.check(save_event_draw('99999999-0000-0000-0000-000000000004', :'plan') = 3, 'draw can be regenerated before scoring starts');
+select pg_temp.check((select count(*) from draws where event_id = '99999999-0000-0000-0000-000000000004') = 1, 'regenerating replaces the old draw');
+update matches set status = 'ongoing' where event_id = '99999999-0000-0000-0000-000000000004' and not is_bye and player2_entry_id is not null and player1_entry_id is not null and feed_to_match_id is not null;
+do $$ begin
+  perform public.save_event_draw('99999999-0000-0000-0000-000000000004', '{}'::jsonb);
+  raise exception 'FAIL: replaced a draw after scoring started';
+exception when raise_exception then
+  if sqlerrm like 'FAIL%' then raise; end if;
+  raise notice 'ok: draw locked once scoring starts';
+end $$;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000001');
+delete from events where id = '99999999-0000-0000-0000-000000000004';
+select pg_temp.check(not exists (select 1 from event_entries where event_id = '99999999-0000-0000-0000-000000000004'), 'deleting an event with a draw removes its entries');
 reset role;
 \echo 'All RLS tests passed'
